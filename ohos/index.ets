@@ -1,1 +1,2 @@
-export { default as ImagePickerOhosPlugin } from './components/plugin/ImagePickerOhosPlugin';
+import ImagePickerOhosPlugin from './src/main/ets/components/plugin/ImagePickerOhosPlugin';
+export default ImagePickerOhosPlugin;
