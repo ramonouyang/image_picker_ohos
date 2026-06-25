@@ -92,12 +92,12 @@ class ImagePickerOhos extends ImagePickerPlatform {
       if (type == 'image') {
         return LostData(
           type: RetrieveType.image,
-          file: XFile(path),
+          file: PickedFile(path),
         );
       } else if (type == 'video') {
         return LostData(
           type: RetrieveType.video,
-          file: XFile(path),
+          file: PickedFile(path),
         );
       }
     }
