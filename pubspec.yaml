@@ -1,0 +1,35 @@
+name: image_picker_ohos
+description: HarmonyOS NEXT implementation of Flutter's image_picker plugin. Supports camera capture and photo library selection.
+version: 0.1.0
+homepage: https://github.com/ramonouyang/image_picker_ohos
+repository: https://github.com/ramonouyang/image_picker_ohos
+issue_tracker: https://github.com/ramonouyang/image_picker_ohos/issues
+topics:
+  - image-picker
+  - camera
+  - photo-library
+  - harmonyos
+  - ohos
+
+environment:
+  sdk: '>=3.4.4 <4.0.0'
+  flutter: '>=3.24.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  image_picker_platform_interface: ^2.10.0
+  plugin_platform_interface: ^2.1.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  plugin:
+    implements: image_picker
+    platforms:
+      ohos:
+        dartPluginClass: ImagePickerOhos
+        pluginClass: ImagePickerOhosPlugin
