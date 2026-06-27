@@ -170,15 +170,57 @@ export default class ImagePickerOhosPlugin
   }
 
   private async captureFromCamera(): Promise<string | null> {
-    // For camera capture, we need to use the camera API
-    // This is a simplified implementation - in production you'd use @ohos.multimedia.camera
-    hilog.warn(0x0001, TAG, 'Camera capture not fully implemented yet');
-    return null;
+    try {
+      const cameraPicker: picker.CameraPhotoPicker = new picker.CameraPhotoPicker();
+      const options: picker.CameraSelectOptions = new picker.CameraSelectOptions();
+      options.supportedCameraTypes = [picker.CameraType.CAMERA_TYPE_PHOTO];
+      options.fileSuffix = '.jpg';
+
+      const cameraResult: picker.CameraSelectResult = await cameraPicker.select(options);
+
+      if (!cameraResult || !cameraResult.photoUris || cameraResult.photoUris.length === 0) {
+        return null;
+      }
+
+      // Copy to cache and return local path
+      const uri: string = cameraResult.photoUris[0];
+      const localPath: string = this.copyToCache(uri);
+      return localPath.length > 0 ? localPath : null;
+    } catch (e) {
+      const err: Error = e as Error;
+      if (this.isUserCancel(err)) {
+        return null;
+      }
+      hilog.error(0x0001, TAG, `captureFromCamera error: ${err.message}`);
+      throw err;
+    }
   }
 
   private async captureVideoFromCamera(): Promise<string | null> {
-    hilog.warn(0x0001, TAG, 'Video capture not fully implemented yet');
-    return null;
+    try {
+      const cameraPicker: picker.CameraPhotoPicker = new picker.CameraPhotoPicker();
+      const options: picker.CameraSelectOptions = new picker.CameraSelectOptions();
+      options.supportedCameraTypes = [picker.CameraType.CAMERA_TYPE_VIDEO];
+      options.fileSuffix = '.mp4';
+
+      const cameraResult: picker.CameraSelectResult = await cameraPicker.select(options);
+
+      if (!cameraResult || !cameraResult.photoUris || cameraResult.photoUris.length === 0) {
+        return null;
+      }
+
+      // Copy to cache and return local path
+      const uri: string = cameraResult.photoUris[0];
+      const localPath: string = this.copyToCache(uri);
+      return localPath.length > 0 ? localPath : null;
+    } catch (e) {
+      const err: Error = e as Error;
+      if (this.isUserCancel(err)) {
+        return null;
+      }
+      hilog.error(0x0001, TAG, `captureVideoFromCamera error: ${err.message}`);
+      throw err;
+    }
   }
 
   private copyToCache(uri: string): string {
