@@ -12,6 +12,7 @@ import {
 } from '@ohos/flutter_ohos';
 import picker from '@ohos.file.picker';
 import cameraPicker from '@ohos.multimedia.cameraPicker';
+import camera from '@ohos.multimedia.camera';
 import fs from '@ohos.file.fs';
 import hilog from '@ohos.hilog';
 
@@ -189,7 +190,7 @@ export default class ImagePickerOhosPlugin
 
       // cameraPicker.pick(context, mediaTypes, pickerProfile)
       const profile: cameraPicker.PickerProfile = {
-        cameraPosition: 0 as cameraPicker.PickerProfile['cameraPosition'], // BACK camera
+        cameraPosition: 0 as camera.CameraPosition, // BACK camera
       };
       const mediaTypes: Array<cameraPicker.PickerMediaType> = [mediaType];
 
