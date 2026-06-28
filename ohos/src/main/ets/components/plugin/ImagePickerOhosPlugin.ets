@@ -11,10 +11,9 @@ import {
   MethodResult,
 } from '@ohos/flutter_ohos';
 import picker from '@ohos.file.picker';
-import photoAccessHelper from '@ohos.file.photoAccessHelper';
+import cameraPicker from '@ohos.multimedia.cameraPicker';
 import fs from '@ohos.file.fs';
 import hilog from '@ohos.hilog';
-import image from '@ohos.multimedia.image';
 
 const TAG = 'ImagePickerOhos';
 const CHANNEL_NAME = 'plugins.flutter.io/image_picker';
@@ -23,6 +22,15 @@ let moduleContext: Context | null = null;
 
 /**
  * HarmonyOS NEXT implementation of image_picker.
+ *
+ * Gallery: @ohos.file.picker (PhotoViewPicker)
+ * Camera:  @ohos.multimedia.cameraPicker (cameraPicker.pick)
+ *
+ * API 26 cameraPicker interface:
+ *   pick(context, mediaTypes: Array<PickerMediaType>, pickerProfile: PickerProfile): Promise<PickerResult>
+ *   PickerMediaType: PHOTO | VIDEO
+ *   PickerProfile: { cameraPosition, saveUri?, videoDuration? }
+ *   PickerResult: { resultCode, resultUri, mediaType }
  */
 export default class ImagePickerOhosPlugin
   implements FlutterPlugin, MethodCallHandler, AbilityAware {
@@ -84,8 +92,8 @@ export default class ImagePickerOhosPlugin
       const source: number = args.source as number;
 
       if (source === 0) {
-        // Camera
-        const uri: string | null = await this.captureFromCamera();
+        // Camera - use cameraPicker.pick()
+        const uri: string | null = await this.captureFromCamera(cameraPicker.PickerMediaType.PHOTO, '.jpg');
         result.success(uri);
       } else {
         // Gallery - pick single image
@@ -127,8 +135,8 @@ export default class ImagePickerOhosPlugin
       const source: number = args.source as number;
 
       if (source === 0) {
-        // Camera
-        const uri: string | null = await this.captureVideoFromCamera();
+        // Camera - use cameraPicker.pick() for video
+        const uri: string | null = await this.captureFromCamera(cameraPicker.PickerMediaType.VIDEO, '.mp4');
         result.success(uri);
       } else {
         // Gallery - pick video
@@ -152,15 +160,15 @@ export default class ImagePickerOhosPlugin
     options.maxSelectNumber = maxCount;
 
     const pickerObj: picker.PhotoViewPicker = new picker.PhotoViewPicker();
-    const result: picker.PhotoSelectResult = await pickerObj.select(options);
+    const pickerResult: picker.PhotoSelectResult = await pickerObj.select(options);
 
-    if (!result || !result.photoUris || result.photoUris.length === 0) {
+    if (!pickerResult || !pickerResult.photoUris || pickerResult.photoUris.length === 0) {
       return [];
     }
 
     // Copy files to cache and return local paths
     const localPaths: string[] = [];
-    for (const uri of result.photoUris) {
+    for (const uri of pickerResult.photoUris) {
       const localPath: string = this.copyToCache(uri);
       if (localPath.length > 0) {
         localPaths.push(localPath);
@@ -169,22 +177,32 @@ export default class ImagePickerOhosPlugin
     return localPaths;
   }
 
-  private async captureFromCamera(): Promise<string | null> {
+  private async captureFromCamera(
+    mediaType: cameraPicker.PickerMediaType,
+    fileSuffix: string
+  ): Promise<string | null> {
     try {
-      const cameraPicker: picker.CameraPhotoPicker = new picker.CameraPhotoPicker();
-      const options: picker.CameraSelectOptions = new picker.CameraSelectOptions();
-      options.supportedCameraTypes = [picker.CameraType.CAMERA_TYPE_PHOTO];
-      options.fileSuffix = '.jpg';
+      if (moduleContext === null) {
+        hilog.error(0x0001, TAG, 'Context not available for camera');
+        return null;
+      }
 
-      const cameraResult: picker.CameraSelectResult = await cameraPicker.select(options);
+      // cameraPicker.pick(context, mediaTypes, pickerProfile)
+      const profile: cameraPicker.PickerProfile = {
+        cameraPosition: 0 as cameraPicker.PickerProfile['cameraPosition'], // BACK camera
+      };
+      const mediaTypes: Array<cameraPicker.PickerMediaType> = [mediaType];
 
-      if (!cameraResult || !cameraResult.photoUris || cameraResult.photoUris.length === 0) {
+      const cameraResult: cameraPicker.PickerResult =
+        await cameraPicker.pick(moduleContext, mediaTypes, profile);
+
+      if (!cameraResult || cameraResult.resultCode !== 0 || !cameraResult.resultUri) {
+        hilog.warn(0x0001, TAG, `Camera returned code: ${cameraResult?.resultCode}`);
         return null;
       }
 
       // Copy to cache and return local path
-      const uri: string = cameraResult.photoUris[0];
-      const localPath: string = this.copyToCache(uri);
+      const localPath: string = this.copyToCache(cameraResult.resultUri);
       return localPath.length > 0 ? localPath : null;
     } catch (e) {
       const err: Error = e as Error;
@@ -192,33 +210,6 @@ export default class ImagePickerOhosPlugin
         return null;
       }
       hilog.error(0x0001, TAG, `captureFromCamera error: ${err.message}`);
-      throw err;
-    }
-  }
-
-  private async captureVideoFromCamera(): Promise<string | null> {
-    try {
-      const cameraPicker: picker.CameraPhotoPicker = new picker.CameraPhotoPicker();
-      const options: picker.CameraSelectOptions = new picker.CameraSelectOptions();
-      options.supportedCameraTypes = [picker.CameraType.CAMERA_TYPE_VIDEO];
-      options.fileSuffix = '.mp4';
-
-      const cameraResult: picker.CameraSelectResult = await cameraPicker.select(options);
-
-      if (!cameraResult || !cameraResult.photoUris || cameraResult.photoUris.length === 0) {
-        return null;
-      }
-
-      // Copy to cache and return local path
-      const uri: string = cameraResult.photoUris[0];
-      const localPath: string = this.copyToCache(uri);
-      return localPath.length > 0 ? localPath : null;
-    } catch (e) {
-      const err: Error = e as Error;
-      if (this.isUserCancel(err)) {
-        return null;
-      }
-      hilog.error(0x0001, TAG, `captureVideoFromCamera error: ${err.message}`);
       throw err;
     }
   }
